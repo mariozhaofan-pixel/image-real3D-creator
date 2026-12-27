@@ -1,0 +1,4 @@
+interface:
+  display_name: "image-real3D-creator"
+  short_description: "將確認母圖精建成 360° Blender 場景，原圖同位驗收，跨集直接復拍"
+  default_prompt: "用 $image-real3d-creator 將我確認復用的母圖建成完整的三維場景，補齊背面，給我看原圖與同機位實渲。"

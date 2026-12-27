@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>場景審片</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--desk:#1a1c1e;--panel:#202225;--line:#373a3e;--dim:#aeb1b5;--gold:#f1c185;--mint:#90d5c4;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0;background:var(--desk);color:#f2f1ed;font:14px/1.5 "Microsoft JhengHei UI","PingFang TC",sans-serif;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+h1,h2,h3,p{margin:0}
+h1{font-size:18px;letter-spacing:.05em;max-width:40vw}
+h2{font-size:15px;font-weight:600}
+h3{font-size:13px;letter-spacing:.1em}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.flex,header,button,a{display:flex;align-items:center;gap:8px;min-width:0}
+.grow{flex:1;min-width:0}
+.mono{font:13px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+.muted,small{color:var(--dim);font-size:12px}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gold{color:var(--gold)}
+.sep{height:18px;width:1px;background:var(--line);flex:none}
+button,a{font:inherit;font-size:13px;justify-content:center;gap:6px;color:inherit;background:none;padding:6px 9px;border:1px solid transparent;border-radius:5px;cursor:pointer;white-space:nowrap;text-decoration:none}
+button:not(:disabled):hover,a:hover{background:#33363a;color:white}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:#423528;color:var(--gold)}
+.border{border-color:#494c50}
+[hidden]{display:none!important}
+header{padding:11px 18px;gap:13px;border-bottom:1px solid var(--line)}
+.logo{width:27px;height:27px;color:var(--gold)}
+#version{font-size:12px;color:var(--gold)}
+#masterStatus{color:#c5c6c7;font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(238px,19vw,316px);min-height:0}
+section{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
+.tools{padding:9px 14px;gap:14px;min-height:53px}
+#index{color:var(--gold);font-weight:600;max-width:32%;min-width:3ch;flex:none}
+#modes{gap:2px;padding:3px;background:#101113;border-radius:7px;flex:none}
+#modes button{color:#c9cacc;padding:4px 11px}
+#modes button[aria-pressed=true]{background:#393c40;color:#fff;box-shadow:inset 0 0 0 1px #ffffff13}
+#modes button[aria-pressed=true] svg{color:var(--gold)}
+#overlays{gap:2px;flex:none}
+.legend{justify-content:space-between;border-block:1px solid #303235;background:#141517;min-height:39px;padding:3px 12px;gap:10px}
+.legend a{padding:2px 5px;font-weight:600;gap:8px}
+.legend a span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.legend a svg{width:13px;height:13px;color:var(--dim)}
+.legend a small{font:12px/1.5 var(--mono);font-weight:400}
+.badge{display:inline-grid;place-items:center;width:19px;height:19px;font:700 13px var(--mono);border-radius:4px;flex:none;color:#1b1815;background:var(--gold)}
+#badgeB{background:var(--mint)}
+#reason{color:var(--gold);font-size:13px;min-width:0;white-space:normal;overflow-wrap:anywhere;max-height:4.6em;overflow:auto;padding-left:4px}
+#sourceB{margin-left:auto;flex:none}
+.status{padding:7px 13px;gap:7px;font-size:12px;color:var(--dim);border-top:1px solid var(--line)}
+.status button,.status a{padding:5px 7px;color:#e1e1e1}
+#readout{font-family:var(--mono),"Microsoft JhengHei UI",sans-serif}
+#tile{color:var(--gold)}
+.zoom{gap:2px;flex:none}
+#ratio{width:6ch;padding:5px 0;color:#fff}
+#size{white-space:nowrap;font:12px var(--mono)}
+aside{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.bar{justify-content:space-between;padding:12px 16px;min-height:53px}
+#roll{overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#505256 transparent;padding:1px 14px 14px}
+.thumb{display:block;width:100%;padding:0;margin:0 0 15px;text-align:left;border:none}
+.thumb:last-child{margin:0}
+.thumb:not(:disabled):hover{background:none;color:var(--gold)}
+.thumb .still{display:block;position:relative;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:#101113}
+.still img{display:block;object-fit:contain;width:100%;height:100%}
+.still:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #ffffff16}
+.thumb:hover .still:after{border-color:#ffffff77}
+.thumb[aria-current=true] .still:after{border:2px solid var(--gold)}
+.thumb[aria-current=true]{color:var(--gold)}
+.thumb .flex{margin:6px 1px 0;gap:6px}
+.still b{position:absolute;left:7px;top:7px;padding:1px 6px;max-width:90%;background:#0a0b0cca;color:white;border-radius:3px;font:600 12px/1.6 var(--mono)}
+.thumb[aria-current=true] .still b{background:var(--gold);color:#21190e}
+.thumb .paired{color:var(--mint)}
+#info{border-top:1px solid var(--line);padding:13px 15px;display:flex;flex-direction:column;max-height:35%}
+#info>.flex{flex:none}
+#shotNotes{overflow:auto;scrollbar-width:thin}
+#info a{font-size:12px;padding:2px 0}
+#state{font-weight:600;font-size:13px}
+#info p,dialog p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#c2c4c7;margin-top:7px}
+#info #review{color:#e6e4df}
+#files{justify-content:space-between;flex-wrap:wrap;margin-top:10px;gap:5px}
+#files a,#files button{padding:4px 8px;font-size:12px}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#0c0d0e;user-select:none;touch-action:none;cursor:crosshair;isolation:isolate}
+#frame,.layer,.imgbox,.grid,.points,.mark,#rail,#warning{position:absolute}
+#frame{inset:0;pointer-events:none}
+.layer{overflow:hidden}
+.imgbox img,.grid,.points{display:block;width:100%;height:100%;inset:0}
+.imgbox img{object-fit:contain;background:#0c0d0e}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+.grid span{box-shadow:inset 0 0 0 .5px #fffc;padding:5px;color:white;font:12px var(--mono);text-shadow:0 1px 4px black,0 0 4px black}
+.grid span.active{outline:2px solid var(--gold);outline-offset:-2px}
+.mark{width:9px;height:9px;background:#ffca78;box-shadow:0 0 0 2px #151719cc;border-radius:50%;transform:translate(-50%,-50%)}
+.mark span{position:absolute;left:13px;top:-6px;color:#fff;background:#111d;padding:1px 5px;font-size:12px;white-space:nowrap;border-radius:3px}
+.mark.right span{right:13px;left:auto}
+.mark.pin{width:13px;height:13px;background:transparent;border:2px solid #96ffe2;box-shadow:0 0 0 1px black,inset 0 0 0 1px black}
+#rail{width:36px;transform:translateX(-50%);cursor:ew-resize;display:grid;place-items:center;touch-action:none}
+#rail:before{content:"";position:absolute;background:white;box-shadow:0 0 4px #111a;height:100%;width:1px}
+#rail b{display:grid;place-items:center;position:relative;border-radius:50%;width:33px;height:33px;background:#f5f3ed;color:#141517;box-shadow:0 1px 9px #0008}
+#rail:focus-visible b{outline:3px solid var(--gold)}
+#warning{top:50%;left:50%;transform:translate(-50%,-50%);color:var(--gold);padding:6px 12px;border-radius:5px;background:#111e;font-size:13px;text-align:center;pointer-events:none}
+dialog{background:var(--desk);color:inherit;border:1px solid #484b50;border-radius:10px;width:min(520px,94vw);max-height:85dvh;padding:18px 22px;scrollbar-width:thin}
+dialog::backdrop{background:#000a}
+dialog h3{color:var(--gold);margin-top:14px}
+dialog a{justify-content:flex-start;padding:4px 0;white-space:normal;overflow-wrap:anywhere}
+dialog .flex{flex-wrap:wrap}
+dialog .flex a{padding:4px 8px;margin-top:8px}
+#tileList{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+#tileList a{justify-content:center}
+@media(max-width:1100px){
+  main{grid-template-columns:minmax(0,1fr) 210px}
+  .wide{display:none}
+  .tools,.status{gap:7px;padding-inline:10px}
+  #modes button,#overlays button{padding-inline:7px}
+  #roll,#info{padding-inline:10px}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+  header{padding:7px 10px;gap:8px}
+  #help{margin-left:auto}
+  h1{font-size:16px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  aside{border:0;border-top:1px solid var(--line)}
+  .bar,#info,.desktop{display:none}
+  #roll{display:flex;gap:10px;padding:9px 10px;flex:none}
+  .thumb{width:140px;flex:none;margin:0}
+  .thumb .flex{margin:3px 0 0;font-size:12px;gap:3px}
+  .thumb .still b{top:4px;left:4px}
+  .tools{min-height:44px;padding:6px 9px}
+  .legend{padding-inline:6px;min-height:36px}
+  .status{padding:5px 8px}
+}
+@media(max-width:680px){
+  .tools,.status{flex-wrap:wrap}
+  .tools{column-gap:4px;row-gap:6px}
+  #modes{order:3;flex-basis:100%}
+  #modes button{flex:1;padding:4px 2px;font-size:12px}
+  .legend{gap:3px}
+  .legend a{gap:5px;padding-inline:2px;font-size:12px}
+  .legend a small,.tools .sep,#size,.mobile-hide{display:none}
+  #reason{font-size:12px}
+  #readout{order:4;flex-basis:100%}
+  .status{row-gap:1px;justify-content:space-between}
+  .zoom{margin-left:auto}
+  #master{font-size:12px;padding:5px}
+  header{gap:5px}
+  #help{padding:5px}
+  #rail b{width:27px;height:27px}
+}
+@media(max-height:520px) and (max-width:900px){
+  .thumb{width:95px}
+  .thumb .flex{display:none}
+  #roll{padding-block:5px}
+  header{padding-block:3px}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 9V3h6m12 0h6v6m0 10v6h-6M8 25H2v-6"/><circle cx="14" cy="14" r="7"/><path d="M14 7v14"/></svg>
+  <h1 class="cut" id="name"></h1><span id="version" class="mono cut"></span>
+  <span class="sep desktop"></span><span id="masterStatus" class="grow cut desktop"></span>
+  <button id="help" aria-label="專案資訊與操作說明" title="專案資訊與操作說明"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v1"/></svg><span class="wide">專案資訊</span></button>
+  <a class="border gold" id="tour" hidden aria-label="360 度環視">360°<span class="wide"> 環視</span></a>
+  <a id="master" class="border" download><svg viewBox="0 0 20 20"><path d="m2 6 8-4 8 4v8l-8 4-8-4zm0 0 8 4 8-4m-8 4v8"/></svg>母版工程</a>
+</header>
+<main>
+  <section aria-label="審片工作區">
+    <div class="tools flex">
+      <div class="flex grow"><span id="index" class="mono cut"></span><h2 class="cut" id="label"></h2></div>
+      <div class="flex" id="modes" role="group" aria-label="檢視方式" hidden>
+        <button id="wipe" title="左右拖動分界，比對原圖與實渲"><svg viewBox="0 0 20 20"><path d="M10 2v16M6 4H2v12h4m8-12h4v12h-4M6 8l-2 2 2 2m8-4 2 2-2 2"/></svg>拖曳對照</button>
+        <button id="side" title="並排檢視，縮放與平移同步"><svg viewBox="0 0 20 20"><rect x="1.5" y="4" width="7" height="12" rx="1"/><rect x="11.5" y="4" width="7" height="12" rx="1"/></svg>並排</button>
+        <button id="onlyA" title="單看原圖">單看 A</button>
+        <button id="onlyB" title="單看實渲">單看 B</button>
+      </div>
+      <span class="sep"></span>
+      <div id="overlays" class="flex">
+        <button id="grid" aria-pressed="false" title="4 × 4 分區，點格子放大 (G)"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="1"/><path d="M10 2v16M2 10h16"/></svg>分區</button>
+        <button id="anchors" aria-pressed="false" title="顯示此圖已記錄的錨點 (A)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M10 1v5m0 8v5M1 10h5m8 0h5"/></svg>錨點</button>
+      </div>
+    </div>
+    <div class="legend flex" aria-live="polite">
+      <span id="reason" hidden></span>
+      <a id="sourceA" target="_blank" rel="noopener" hidden><b id="badgeA" class="badge">A</b><span id="nameA"></span><small id="refId" class="cut"></small><small id="sizeA"></small><svg viewBox="0 0 16 16"><path d="M3 13 13 3m-8 0h8v8"/></svg></a>
+      <a id="sourceB" target="_blank" rel="noopener" hidden><b id="badgeB" class="badge">B</b><span id="nameB"></span><small id="sizeB"></small><svg viewBox="0 0 16 16"><path d="M3 13 13 3m-8 0h8v8"/></svg></a>
+    </div>
+    <div id="stage">
+      <div id="frame"></div>
+      <div id="rail" role="slider" aria-label="左側原圖佔比" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><b><svg viewBox="0 0 20 20"><path d="m7 6-4 4 4 4m6-8 4 4-4 4"/></svg></b></div>
+      <div id="warning" role="status" hidden></div>
+    </div>
+    <div class="status flex">
+      <span id="size"></span><span class="sep mobile-hide"></span>
+      <output id="readout" class="grow cut"></output>
+      <a id="tile" target="_blank" rel="noopener" hidden></a>
+      <div class="zoom flex">
+        <button id="less" aria-label="縮小">−</button><button id="ratio" class="mono" title="原寸"></button><button id="more" aria-label="放大">＋</button>
+        <button id="native">原寸</button>
+        <button id="fit" title="回到全圖 (F)"><svg viewBox="0 0 20 20"><path d="M2 8V3h5m6 0h5v5m0 4v5h-5m-6 0H2v-5"/></svg>全圖</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="bar flex"><h3 id="rollTitle">鏡頭清單</h3><span class="mono muted" id="count"></span></div>
+    <div id="roll" aria-labelledby="rollTitle"></div>
+    <div id="info">
+      <div class="flex"><b id="state" class="cut grow"></b><a id="settings" target="_blank" rel="noopener">鏡頭設定 ↗</a></div>
+      <div id="shotNotes"><p id="alignment"></p><p id="note"></p><p id="review"></p></div>
+      <div id="files" class="flex">
+        <a id="shotFile" class="border" download>鏡頭工程 ↓</a>
+        <a id="regionLink" class="border gold" target="_blank" rel="noopener">16 區實渲 ↗</a>
+        <button id="tileMenu" class="border gold" hidden></button>
+        <a id="exr" class="border" download>分層 EXR ↓</a>
+        <a id="metrics" class="border" target="_blank" rel="noopener">原圖差異 ↗</a>
+      </div>
+    </div>
+  </aside>
+</main>
+<dialog id="instructions" aria-labelledby="dialogTitle">
+  <div class="flex"><b class="grow" id="dialogTitle">專案資訊</b><button id="close" aria-label="關閉說明">✕</button></div>
+  <p id="description"></p><p id="coverage"></p>
+  <h3 id="shotTitle"></h3><p id="detail"></p>
+  <div class="flex">
+    <a id="mobileSettings" class="border" target="_blank" rel="noopener">鏡頭設定 ↗</a>
+    <a id="mobileFile" class="border" download>鏡頭工程 ↓</a>
+    <a id="mobileRegion" class="border gold" target="_blank" rel="noopener">16 區實渲 ↗</a>
+    <a id="mobileExr" class="border" download>分層 EXR ↓</a>
+    <a id="mobileMetrics" class="border" target="_blank" rel="noopener">原圖差異 ↗</a>
+  </div>
+  <div id="regionFiles" hidden><h3>獨立分區實渲</h3><div id="tileList"></div></div>
+  <div id="refs" hidden><h3>原圖檔案</h3></div>
+  <div id="compareHelp" hidden>
+    <h3>同角度對照</h3>
+    <p>選鏡號會自動帶入該鏡的原圖。左側 A 為原圖，右側 B 為實渲。拖動分界可逐處比對，並排時兩側同步縮放。點上方圖名即可開啟原檔。</p>
+  </div>
+  <h3>細部檢查</h3>
+  <p>滾輪縮放，拖曳平移。原寸以實渲的像素為準，單看原圖時以原圖為準。雙擊或按 F 回全圖。G 開關分區，點選格子放大。有獨立實渲時可從下方開啟該區。</p>
+  <h3>取點與切換</h3>
+  <p>按一下取點，分區中用 Shift 加點擊。像素座標從各圖左上角起算，向右、向下為正。取點只暫存於此頁。A 開關錨點，← → 切換清單項目。</p>
+</dialog>
+<script id="manifest" type="application/json">__PROJECT_JSON__</script>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id), data=JSON.parse($('manifest').textContent);
+const items=data.items||[], renders=items.filter(i=>i.kind==='render'), refs=items.filter(i=>i.kind==='reference');
+const principal=renders.filter(it=>!it.orbitFace);
+const list=principal.length?principal:renders.length?renders:refs, stage=$('stage'), frame=$('frame'), rail=$('rail');
+const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+const px=n=>n+'px', clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+const label=item=>item.label||item.id, size=i=>i.width+' × '+i.height;
+const join=(...parts)=>parts.filter(Boolean).join(' · ');
+function path(value){
+  const s=String(value||'').replaceAll('\\','/');
+  if(!s||s.startsWith('/')||s.includes(':')||s.split('/').includes('..'))return '';
+  return s.split('/').map(encodeURIComponent).join('/');
+}
+function link(id,p){
+  const url=path(p),a=$(id);
+  a.hidden=!url;
+  if(url)a.href=url;else a.removeAttribute('href');
+}
+function fill(id,s){$(id).textContent=$(id).title=s||''}
+function optional(id,s){fill(id,s);$(id).hidden=!s}
+function box(e,x,y,w,h){Object.assign(e.style,{left:px(x),top:px(y),width:px(w),height:px(h)})}
+function sameRatio(a,b){
+  return [a.width,a.height,b.width,b.height].every(n=>Number.isInteger(n)&&n>0)
+    && a.width*b.height===a.height*b.width;
+}
+// 只接受工程明確登記的唯一來源，絕不按名稱、順序或相似畫幅猜配。
+function pairing(shot){
+  if(shot.kind!=='render')return {};
+  if(shot.unpaired)return {reason:shot.unpaired};
+  if(!shot.pairId)return {reason:refs.length?'此鏡未指定同角度原圖':'此工程未收錄原圖'};
+  const matches=items.filter(it=>it.id===shot.pairId);
+  if(matches.length!==1||matches[0].kind!=='reference')return {reason:'找不到唯一對應的原圖'};
+  const ref=matches[0];
+  if(!path(ref.image)||path(ref.image)===path(shot.image))return {reason:'缺少獨立的原圖檔案'};
+  if(!sameRatio(ref,shot))return {reason:'原圖與實渲的畫幅比例不符'};
+  return {ref};
+}
+function sourceName(shot){
+  if(shot.pairLabel==='母圖')return '使用者確認母圖';
+  if(shot.pairLabel==='補充參考')return '同角度補充參考';
+  return shot.pairLabel||'同角度原圖';
+}
+function readImage(item){
+  return new Promise(resolve=>{
+    const src=path(item.image);
+    if(!src){resolve(null);return}
+    const img=el('img');img.alt=label(item);img.draggable=false;
+    img.onload=()=>resolve(img.naturalWidth&&img.naturalHeight?img:null);
+    img.onerror=()=>resolve(null);
+    img.src=src;
+  });
+}
+function imageSize(img){return {width:img.naturalWidth,height:img.naturalHeight}}
+function matchesSize(img,item){return img.naturalWidth===item.width&&img.naturalHeight===item.height}
+function showTileFiles(item){
+  const links=$('tileList');
+  links.replaceChildren();
+  if(!path(item.detail))for(const key of Object.keys(item.tiles||{}).sort()){
+    const href=path(item.tiles[key]);
+    if(!/^[A-D][1-4]$/.test(key)||!href)continue;
+    const a=el('a','border mono',key+' ↗');
+    a.href=href;a.target='_blank';a.rel='noopener';links.append(a);
+  }
+  $('regionFiles').hidden=$('tileMenu').hidden=!links.childElementCount;
+  fill('tileMenu',links.childElementCount+' 區實渲');
+}
+function addMark(parent,u,v,text){
+  const node=el('div',text?'mark':'mark pin');
+  node.style.left=u*100+'%';node.style.top=v*100+'%';
+  if(text){node.classList.toggle('right',u>.7);node.append(el('span','',text))}
+  parent.append(node);return node;
+}
+function layer(item,side,img){
+  const wrap=el('div','layer'), area=el('div','imgbox'), cells=el('div','grid'), dots=el('div','points');
+  wrap.dataset.side=side;
+  for(let i=0;i<16;i++)cells.append(el('span','',String.fromCharCode(65+(i>>2))+(i%4+1)));
+  if(matchesSize(img,item))for(const a of item.anchors||[]){
+    if(!Array.isArray(a.uv)||a.uv.length!==2||!a.uv.every(Number.isFinite))continue;
+    const u=a.uv[0]/item.width,v=a.uv[1]/item.height;
+    if(u>=0&&u<1&&v>=0&&v<1)addMark(dots,u,v,a.id);
+  }
+  area.append(img,cells,dots);wrap.append(area);frame.append(wrap);
+  return {item,side,wrap,area,cells,dots,w:img.naturalWidth,h:img.naturalHeight};
+}
+let index=0, request=0, layers=[], mode='single', split=.5, zoom=1, panX=0, panY=0;
+let geometry=null, grid=false, anchors=false, drag=null, pin=null, cell=null;
+const modes=['wipe','side','onlyA','onlyB'];
+function describe(item,reason,ref){
+  const isRender=item.kind==='render';
+  const title=join(item.id,label(item));
+  fill('index',item.id);fill('label',label(item));fill('shotTitle',title);
+  const lens=item.lens_mm?Number(Number(item.lens_mm).toFixed(1))+' mm':'';
+  fill('state',join(item.state|| (isRender?'實渲':'原圖'),lens));
+  optional('alignment',item.alignment);optional('note',item.note);optional('review',item.review);
+  $('shotNotes').scrollTop=0;
+  for(const id of ['settings','mobileSettings'])link(id,item.settings);
+  for(const id of ['shotFile','mobileFile'])link(id,item.blend);
+  for(const id of ['regionLink','mobileRegion'])link(id,item.detail);
+  for(const id of ['exr','mobileExr'])link(id,item.exr);
+  for(const id of ['metrics','mobileMetrics'])link(id,ref&&item.metrics);
+  showTileFiles(item);
+  $('files').hidden=Array.from($('files').children).every(e=>e.hidden);
+  const message=reason?'未配對 · '+reason:'';
+  optional('reason',message);
+  const a=ref||(!isRender&&item),b=isRender&&item;
+  link('sourceA',a?.image);link('sourceB',b?.image);
+  const first=ref?sourceName(item):'原圖';
+  fill('nameA',first);fill('nameB',ref?'同角度實渲':'實渲');
+  optional('refId',ref?.id);
+  fill('sizeA',a?size(a):'');fill('sizeB',b?size(b):'');
+  $('sourceA').title=a?'開啟原圖 · '+label(a)+' · '+a.image:'';
+  $('sourceB').title=b?'開啟實渲 · '+b.image:'';
+  $('badgeA').hidden=$('badgeB').hidden=!ref;
+  $('compareHelp').hidden=!ref;
+  const source=ref?join(first,label(ref)):message;
+  fill('detail',[source,item.alignment,item.note,item.review].filter(Boolean).join('\n'));
+}
+function updateThumb(i,paired,tip){
+  const b=$('roll').children[i],status=b.querySelector('small'),item=list[i];
+  status.textContent=renders.length?(paired?'可對照':'單圖'):'';
+  status.classList.toggle('paired',!!paired);
+  b.title=join(item.id,label(item),size(item),tip,item.note);
+}
+async function choose(i,initial=false){
+  const token=++request;
+  index=(i+list.length)%list.length;
+  const item=list[index],isRender=item.kind==='render';
+  let {ref,reason}=pairing(item);
+  Array.from($('roll').children).forEach((b,k)=>b.setAttribute('aria-current',k===index));
+  $('roll').children[index].scrollIntoView({block:'nearest',inline:'nearest'});
+  drag=null;geometry=null;layers=[];frame.replaceChildren();clearPoint();
+  rail.hidden=$('modes').hidden=true;
+  $('sourceA').hidden=$('sourceB').hidden=$('reason').hidden=true;
+  $('info').hidden=true;fill('label',label(item));fill('index',item.id);fill('size','');fill('ratio','');
+  optional('warning','讀取中…');
+  const [img,original]=await Promise.all([readImage(item),ref?readImage(ref):null]);
+  if(token!==request)return;
+  if(ref){
+    if(!img||!original)reason=!img?'實渲讀取失敗':'原圖讀取失敗';
+    else if(!sameRatio(imageSize(original),imageSize(img)))reason='原圖與實渲的實際畫幅比例不符';
+    else if(!matchesSize(original,ref)||!matchesSize(img,item))reason='圖片尺寸與工程記錄不符';
+    if(reason)ref=null;
+  }
+  updateThumb(index,ref,reason||item.pairLabel);
+  if(initial&&!ref){
+    const next=list.findIndex((s,k)=>k>index&&pairing(s).ref);
+    if(next!==-1)return choose(next,true);
+    if(index!==0)return choose(0);
+  }
+  describe(item,reason,ref);$('info').hidden=false;
+  if(ref)layers.push(layer(ref,'A',original));
+  if(img)layers.push(layer(item,isRender?'B':'A',img));
+  optional('warning',!img?(isRender?'實渲讀取失敗':'原圖讀取失敗'):'');
+  if(img&&!matchesSize(img,item))fill(isRender?'sizeB':'sizeA',size(imageSize(img)));
+  $('modes').hidden=!ref;
+  $('overlays').hidden=document.querySelector('.zoom').hidden=!img;
+  split=.5;mode=ref?'wipe':'single';
+  changeMode(mode);reset();
+}
+function changeMode(next){
+  if(layers.length!==2&&next!=='single')return;
+  mode=next;
+  for(const id of modes)$(id).setAttribute('aria-pressed',id===mode);
+  for(const l of layers)l.wrap.hidden=(mode==='onlyA'&&l.side==='B')||(mode==='onlyB'&&l.side==='A');
+  if(layers.length===2){
+    $('sourceA').hidden=mode==='onlyB';$('sourceB').hidden=mode==='onlyA';
+  }
+  $('anchors').disabled=!layers.some(l=>!l.wrap.hidden&&l.dots.childElementCount);
+  $('anchors').setAttribute('aria-pressed',anchors&&!$('anchors').disabled);
+  $('anchors').title=$('anchors').disabled?'目前畫面沒有已記錄的錨點':'顯示此圖已記錄的錨點 (A)';
+  rail.hidden=mode!=='wipe';
+  draw();
+}
+function reset(){zoom=1;panX=panY=0;clearPoint();draw()}
+function hint(){fill('readout',grid?'點選分區放大 · Shift ＋ 點擊取點':'按一下取點 · 拖曳平移')}
+function clearPoint(){
+  cell=pin=null;
+  for(const l of layers)l.area.querySelector('.pin')?.remove();
+  link('tile','');hint();
+}
+function divide(){
+  if(mode!=='wipe'||!geometry)return;
+  const {x,y,w,h,W,H}=geometry;
+  const left=Math.max(0,x),top=Math.max(0,y);
+  const cut=left+split*Math.min(w,W);
+  layers[0].wrap.style.clipPath='inset(0 '+px(W-cut)+' 0 0)';
+  layers[1].wrap.style.clipPath='inset(0 0 0 '+px(cut)+')';
+  Object.assign(rail.style,{left:px(cut),top:px(top),height:px(Math.min(h,H))});
+  rail.setAttribute('aria-valuenow',Math.round(split*100));
+}
+function draw(){
+  const W=stage.clientWidth,H=stage.clientHeight;
+  if(!layers.length||!W||!H)return;
+  const native=mode==='onlyA'?layers[0]:layers[layers.length-1];
+  const pane=mode==='side'?(W-4)/2:W;
+  const fit=Math.min(pane/native.w,H/native.h);
+  const w=native.w*fit*zoom,h=native.h*fit*zoom;
+  const limitX=Math.max(0,(w-pane)/2),limitY=Math.max(0,(h-H)/2);
+  panX=clamp(panX,-limitX,limitX);panY=clamp(panY,-limitY,limitY);
+  const x=(pane-w)/2+panX,y=(H-h)/2+panY;
+  geometry={W,H,pane,fit,w,h,x,y};
+  for(const l of layers){
+    const origin=mode==='side'&&l.side==='B'?W-pane:0;
+    box(l.wrap,origin,0,pane,H);box(l.area,x,y,w,h);
+    if(mode!=='wipe')l.wrap.style.clipPath='none';
+    l.cells.hidden=!grid;l.dots.hidden=!anchors;
+    for(const c of l.cells.children)c.classList.toggle('active',cell===c.textContent);
+  }
+  divide();
+  const title=native.item.kind==='reference'?'原圖':'實渲';
+  fill('size',title+' '+native.w+' × '+native.h);
+  fill('ratio',Math.round(100*zoom*fit)+'%');
+  $('ratio').title=$('native').title='以'+title+'為準，顯示原寸 1:1';
+}
+function scaleTo(value,x,y){
+  if(!geometry)return;
+  const {fit,pane,W,H}=geometry;
+  const next=clamp(value,Math.min(1,1/fit),Math.max(16,8/fit));
+  if(mode==='side'&&x>W/2)x-=W-pane;
+  panX+=((x??pane/2)-pane/2-panX)*(1-next/zoom);
+  panY+=((y??H/2)-H/2-panY)*(1-next/zoom);
+  zoom=next;draw();
+}
+function coords(ev){const r=stage.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top]}
+function hit(x,y){
+  if(!geometry)return;
+  const {W,pane}=geometry;
+  let l;
+  if(mode==='side')l=x<pane?layers[0]:x>=W-pane?layers[1]:null;
+  else if(mode==='wipe')l=layers[x<parseFloat(rail.style.left)?0:1];
+  else l=layers.find(a=>!a.wrap.hidden);
+  if(!l)return;
+  const img=l.area.getBoundingClientRect(),viewport=stage.getBoundingClientRect();
+  const u=(x+viewport.left-img.left)/img.width,v=(y+viewport.top-img.top)/img.height;
+  if(u<0||v<0||u>=1||v>=1)return;
+  const col=Math.floor(4*u),row=Math.floor(4*v);
+  const key=String.fromCharCode(65+row)+(col+1);
+  const read=key+'   '+layers.map(a=>{
+    const name=layers.length===2?a.side:(a.side==='A'?'原圖':'實渲');
+    return name+' ('+Math.floor(u*a.w)+', '+Math.floor(v*a.h)+')';
+  }).join('   ');
+  return {u,v,col,row,key,read};
+}
+function pick(x,y,shift){
+  const p=hit(x,y);if(!p)return;
+  clearPoint();
+  const {u,v,col,row,key}=p;
+  if(grid&&!shift){
+    cell=key;
+    panX=(.5-(col+.5)/4)*geometry.w*4/zoom;
+    panY=(.5-(row+.5)/4)*geometry.h*4/zoom;
+    zoom=4;
+    fill('readout',key+' · 雙擊回全圖');
+    const shot=layers.find(l=>l.item.kind==='render');
+    link('tile',shot?.item.tiles?.[key]);fill('tile',key+' 實渲 ↗');
+  }else{
+    pin=p;
+    for(const l of layers)addMark(l.area,u,v);
+    fill('readout',p.read);
+  }
+  draw();
+}
+stage.onpointerdown=e=>{
+  if(e.button!==0||drag||!geometry)return;
+  const [x,y]=coords(e);drag={x,y,px:panX,py:panY,id:e.pointerId,rail:rail.contains(e.target)};
+  stage.setPointerCapture(e.pointerId);
+};
+stage.onpointermove=e=>{
+  const [x,y]=coords(e);
+  if(!drag){if(!pin&&!cell){const h=hit(x,y);if(h)fill('readout',h.read);else hint()}return}
+  if(drag.id!==e.pointerId)return;
+  if(drag.rail){
+    split=clamp((x-Math.max(geometry.x,0))/Math.min(geometry.w,geometry.W),0,1);
+    divide();return;
+  }
+  const dx=x-drag.x,dy=y-drag.y;
+  if(Math.hypot(dx,dy)>3)drag.moved=true;
+  if(drag.moved){panX=drag.px+dx;panY=drag.py+dy;draw()}
+};
+stage.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(!drag.moved&&!drag.rail)pick(...coords(e),e.shiftKey);
+  drag=null;
+};
+stage.onpointercancel=stage.onlostpointercapture=()=>{drag=null};
+stage.onpointerleave=()=>{if(!pin&&!cell)hint()};
+stage.ondblclick=e=>{if(!rail.contains(e.target))reset()};
+stage.onwheel=e=>{if(geometry){e.preventDefault();scaleTo(zoom*(e.deltaY<0?1.2:1/1.2),...coords(e))}};
+rail.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();e.stopPropagation();split=clamp(split+(e.key==='ArrowLeft'?-.03:.03),0,1);divide();
+  }
+};
+for(const id of modes)$(id).onclick=()=>changeMode(id);
+$('fit').onclick=reset;$('less').onclick=()=>scaleTo(zoom/1.4);$('more').onclick=()=>scaleTo(zoom*1.4);
+$('native').onclick=$('ratio').onclick=()=>{if(geometry)scaleTo(1/geometry.fit)};
+$('grid').onclick=()=>{grid=!grid;$('grid').setAttribute('aria-pressed',grid);clearPoint();draw()};
+$('anchors').onclick=()=>{anchors=!anchors;$('anchors').setAttribute('aria-pressed',anchors);draw()};
+$('help').onclick=()=>$('instructions').showModal();$('close').onclick=()=>$('instructions').close();
+$('tileMenu').onclick=()=>{$('instructions').showModal();$('tileList').firstElementChild?.focus()};
+document.addEventListener('keydown',e=>{
+  if(!list.length||e.altKey||e.ctrlKey||e.metaKey||$('instructions').open)return;
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();choose(index+(k==='arrowleft'?-1:1))}
+  if(k==='g')$('grid').click();if(k==='a')$('anchors').click();if(k==='f')reset();
+});
+document.title=join(data.name,'場景審片');
+fill('name',data.name||'場景審片');fill('version',data.version);fill('masterStatus',data.masterStatus);
+fill('description',[data.masterStatus,data.description].filter(Boolean).join('\n'));optional('coverage',data.coverage);
+fill('rollTitle',renders.length?'鏡頭清單':'原圖清單');
+fill('count',list.length+(renders.length?' 鏡':' 張'));link('master',data.master);link('tour',data.tour);
+if(data.tour && location.pathname.endsWith('/delivery.html')) $('tour').hash='delivery';
+for(const ref of refs){
+  if(!path(ref.image))continue;
+  const a=el('a','',label(ref)+' ↗');a.href=path(ref.image);a.target='_blank';a.rel='noopener';
+  $('refs').append(a);$('refs').hidden=false;
+}
+list.forEach((it,i)=>{
+  const b=el('button','thumb'),still=el('span','still'),img=el('img'),row=el('span','flex');
+  img.loading='lazy';img.alt='';if(path(it.image))img.src=path(it.image);
+  still.append(img,el('b','cut',it.id));
+  row.append(el('span','cut grow',label(it)),el('small'));
+  b.append(still,row);b.onclick=()=>choose(i);$('roll').append(b);
+  const pair=pairing(it);updateThumb(i,pair.ref,pair.reason||it.pairLabel);
+});
+if(list.length){
+  const first=list.findIndex(it=>pairing(it).ref);
+  choose(Math.max(0,first),first!==-1);new ResizeObserver(draw).observe(stage);
+}else{
+  fill('label','尚無影像');
+  document.querySelectorAll('section button,section a,#info,dialog .flex a').forEach(e=>e.hidden=true);
+}
+</script>
+</body>
+</html>

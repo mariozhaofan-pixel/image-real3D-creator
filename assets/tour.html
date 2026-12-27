@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>實景環視</title><style>
+*{box-sizing:border-box}body{margin:0;background:#141415;color:#efeee8;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;font:14px system-ui,"Microsoft JhengHei",sans-serif}
+header,footer,nav{display:flex;align-items:center;gap:14px}header,footer{padding:14px 24px;flex-wrap:wrap}header{border-bottom:1px solid #393638}footer{color:#c6c3bc;font-size:13px;justify-content:space-between}
+b{font-size:17px;letter-spacing:.1em}small{font-size:12px;color:#c9b180}a{color:#eddcb5;text-decoration:none}
+nav{margin-left:auto;gap:6px;flex-wrap:wrap}button{font:inherit;border:1px solid #454342;background:#232221;color:#eeeadf;padding:7px 15px;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#e9c588;color:#211910;border-color:#e9c588}
+main{position:relative;overflow:hidden}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;object-fit:fill}canvas:active{cursor:grabbing}
+#pos{position:absolute;left:16px;bottom:15px;background:#16120ed9;padding:7px 12px;border-radius:3px;color:#efdfc4;pointer-events:none;font:12px monospace}
+@media(max-width:680px){header,footer{padding:9px;gap:8px}nav{margin-left:0}button{padding:5px 9px}footer{font-size:12px}b{font-size:15px}}
+</style>
+<header><b id="title"></b><small>360° 空間檢查</small><nav id="stations"></nav><button id="reset">回正</button><a href="review.html">母圖審片 ↗</a></header>
+<main><canvas tabindex="0" aria-label="拖曳或用方向鍵環視"></canvas><span id="pos">載入實渲中</span></main>
+<footer><span>拖曳環視　滾輪變焦　方向鍵轉動</span><span id="source">同一母版 · 站位間切換</span></footer>
+<script type="application/json" id="project">__CUBES__</script>
+<script>
+if(location.hash==='#delivery') document.querySelector('header a').href='delivery.html';
+const $=id=>document.getElementById(id),d=JSON.parse($('project').textContent),c=document.querySelector('canvas'),ctx=c.getContext('2d',{alpha:false});
+$('title').textContent=document.title=d.title+' · '+d.version;
+let active=0,yaw=0,pitch=0,fov=83,drag=null,timer,queued,photo=null,token=0;
+const deg=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function face(f){return new Promise((resolve,reject)=>{
+ const img=new Image();img.onload=()=>{let m=f.pose,n=img.width,buf=document.createElement('canvas');buf.width=buf.height=n;
+ const g=buf.getContext('2d');g.drawImage(img,0,0);const v=i=>m.slice(0,3).map(row=>row[i]);
+ resolve({data:g.getImageData(0,0,n,n).data,n,k:f.k*n,r:v(0),u:v(1),w:v(2).map(x=>-x)})};
+ img.onerror=reject;img.src='data:image/png;base64,'+f.uri
+})}
+async function choose(i){
+ let id=++token;active=i;let s=d.stations[i];photo=null;ctx.clearRect(0,0,c.width,c.height);
+ [...$('stations').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('pos').textContent='載入站位 '+s.id;
+ let images=await Promise.all(s.faces.map(face));if(id!==token)return;
+ photo=images;$('source').textContent=images[0].n+' px × 6 面實渲 · 只供空間核對';reset()
+}
+function reset(){yaw=d.stations[active].yaw;pitch=-8;fov=83;paint(false)}
+function paint(fast){
+ if(!photo)return;pitch=clamp(pitch,-90,90);fov=clamp(fov,35,110);
+ const ratio=c.clientWidth/Math.max(1,c.clientHeight),w=fast?430:Math.min(1180,Math.max(480,c.clientWidth)),h=Math.min(1400,Math.round(w/ratio));
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const img=ctx.createImageData(w,h),dst=img.data,ca=Math.cos(deg*yaw),sa=Math.sin(deg*yaw),cp=Math.cos(deg*pitch),sp=Math.sin(deg*pitch);
+ const unit=Math.tan(deg*fov/2)*2/Math.max(w,h);let offset=0;
+ for(let j=0;j<h;j++){
+ const b=(h*.5-j-.5)*unit,tx=sa*(cp-sp*b),ty=ca*(cp-sp*b),z=sp+cp*b;
+ for(let i=0;i<w;i++){
+ const a=(i+.5-w*.5)*unit,x=tx+ca*a,y=ty-sa*a;
+ let best=0,f;
+ for(let m=0;m<6;m++){const k=photo[m],v=k.w[0]*x+k.w[1]*y+k.w[2]*z;if(v>best){f=k;best=v}}
+ const n=f.n,r=f.r,u=f.u,xx=clamp((n-1)*.5+(r[0]*x+r[1]*y+r[2]*z)*f.k/best,0,n-1.001),yy=clamp((n-1)*.5-(u[0]*x+u[1]*y+u[2]*z)*f.k/best,0,n-1.001);
+ let l=xx|0,t=yy|0,ox=xx-l,oy=yy-t,p=(t*n+l)*4,q=p+n*4,data=f.data;
+ for(let k=0;k<3;k++,p++,q++)dst[offset++]=((1-ox)*data[p]+ox*data[p+4])*(1-oy)+((1-ox)*data[q]+ox*data[q+4])*oy;
+ dst[offset++]=255;
+ }}
+ ctx.putImageData(img,0,0);$('pos').textContent=d.stations[active].id+' · '+Math.round((yaw%360+360)%360)+'° / '+Math.round(pitch)+'° · FOV '+fov+'°'
+}
+function update(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;paint(true)});clearTimeout(timer);timer=setTimeout(()=>paint(false),140)}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+c.onpointermove=e=>{if(!drag)return;let k=fov/Math.max(c.clientWidth,c.clientHeight);yaw=drag[2]-(e.clientX-drag[0])*k;pitch=drag[3]+(e.clientY-drag[1])*k;update()};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+c.onwheel=e=>{e.preventDefault();fov+=Math.sign(e.deltaY)*4;update()};
+window.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=({'ArrowLeft':-8,'ArrowRight':8})[e.key]||0;pitch+=({'ArrowUp':8,'ArrowDown':-8})[e.key]||0;update()};
+window.onresize=update;$('reset').onclick=reset;
+d.stations.forEach((s,i)=>{let b=document.createElement('button');b.textContent='站位 '+s.id;b.title='XYZ '+s.xyz.join(', ')+' m';b.onclick=()=>choose(i);$('stations').append(b)});
+choose(0).catch(()=>$('pos').textContent='載入失敗，請核對原始全向影像')
+</script></html>
